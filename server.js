@@ -7,7 +7,7 @@ const crypto = require('crypto');
 const {
   Client, GatewayIntentBits, EmbedBuilder, ActionRowBuilder,
   ButtonBuilder, ButtonStyle, ModalBuilder, TextInputBuilder,
-  TextInputStyle, MessageFlags
+  TextInputStyle, StringSelectMenuBuilder, MessageFlags
 } = require('discord.js');
 
 const { DISCORD_TOKEN, CHANNEL_ID, STAFF_ROLE_ID, PORT = 3000 } = process.env;
@@ -41,6 +41,29 @@ const LABELS = {
 };
 const btn = (id, label, style) => new ButtonBuilder().setCustomId(id).setLabel(label).setStyle(style);
 
+/* ---------- Panel public ---------- */
+const PANEL_ID = 'verif:panel';
+
+function panelPayload() {
+  const embed = new EmbedBuilder()
+    .setTitle('Vérification Snapchat+')
+    .setColor(COLORS.code_sent)
+    .setDescription([
+      'Clique sur **Se vérifier** et remplis le formulaire pour lancer ta demande.',
+      '',
+      '**Prépare :**',
+      '- ton nom d’utilisateur Snapchat',
+      '- ton numéro de téléphone',
+      '- la durée souhaitée (3, 6 ou 12 mois)',
+      '',
+      'Une fiche est créée pour toi. Un membre du staff t’envoie un code, puis tu le donnes dans le salon ou tu l’enregistres depuis le site.',
+      'Une seule demande par numéro de téléphone.'
+    ].join('\n'));
+  const row = new ActionRowBuilder().addComponents(btn(PANEL_ID, 'Se vérifier', ButtonStyle.Success));
+  return { embeds: [embed], components: [row] };
+}
+
+/* ---------- Fiche de participation ---------- */
 function render(e) {
   const embed = new EmbedBuilder()
     .setTitle(`Participation #${e.id.slice(0, 6)} — Snapchat+ ${e.duration} mois`)
@@ -51,6 +74,7 @@ function render(e) {
       { name: 'Statut', value: LABELS[e.status] }
     )
     .setTimestamp(e.createdAt);
+  if (e.userId) embed.addFields({ name: 'Participant', value: `<@${e.userId}>` });
   if (e.code) embed.addFields({ name: 'Code saisi', value: `\`${e.code}\`` });
 
   const row = new ActionRowBuilder();
@@ -81,7 +105,15 @@ async function updateMessage(e) {
   } catch (err) { console.error('updateMessage:', err.message); }
 }
 
-/* ---------- Validation partagée (site + commande) ---------- */
+async function notify(e, text) {
+  if (!e.userId) return;
+  try {
+    const u = await client.users.fetch(e.userId);
+    await u.send(text);
+  } catch {}
+}
+
+/* ---------- Validation partagée (site + Discord) ---------- */
 function normalizePhone(raw) {
   let p = String(raw || '').replace(/[\s.\-()]/g, '');
   if (p.startsWith('00')) p = '+' + p.slice(2);
@@ -91,7 +123,7 @@ function normalizePhone(raw) {
 
 const DURATIONS = [3, 6, 12];
 
-function buildEntry({ snap, phone, duration }) {
+function buildEntry({ snap, phone, duration, userId }) {
   const p = normalizePhone(phone);
   const d = Number(duration);
   const s = String(snap || '').trim().replace(/^@/, '');
@@ -103,7 +135,7 @@ function buildEntry({ snap, phone, duration }) {
   return {
     entry: {
       id: crypto.randomBytes(16).toString('hex'),
-      phone: p, snap: s, duration: d,
+      phone: p, snap: s, duration: d, userId: userId || null,
       status: 'pending', code: null, createdAt: Date.now()
     }
   };
@@ -117,14 +149,89 @@ async function publish(entry) {
   save();
 }
 
-/* ---------- Boutons / modal ---------- */
+/* ---------- Modals ---------- */
+function verifModal() {
+  return new ModalBuilder()
+    .setCustomId('verif:create')
+    .setTitle('Vérification Snapchat+')
+    .addComponents(
+      new ActionRowBuilder().addComponents(
+        new TextInputBuilder()
+          .setCustomId('snap')
+          .setLabel('Nom d’utilisateur Snapchat')
+          .setStyle(TextInputStyle.Short)
+          .setMinLength(3)
+          .setMaxLength(30)
+          .setRequired(true)
+      ),
+      new ActionRowBuilder().addComponents(
+        new TextInputBuilder()
+          .setCustomId('phone')
+          .setLabel('Numéro de téléphone')
+          .setPlaceholder('06 12 34 56 78')
+          .setStyle(TextInputStyle.Short)
+          .setMaxLength(20)
+          .setRequired(true)
+      ),
+      new ActionRowBuilder().addComponents(
+        new StringSelectMenuBuilder()
+          .setCustomId('duration')
+          .setPlaceholder('Durée de l’abonnement')
+          .addOptions(
+            { label: '3 mois', value: '3' },
+            { label: '6 mois', value: '6' },
+            { label: '12 mois', value: '12' }
+          )
+      )
+    );
+}
+
+function codeModal(id) {
+  return new ModalBuilder()
+    .setCustomId(`modalcode:${id}`)
+    .setTitle('Saisie du code')
+    .addComponents(new ActionRowBuilder().addComponents(
+      new TextInputBuilder()
+        .setCustomId('code')
+        .setLabel('Code reçu par le participant')
+        .setStyle(TextInputStyle.Short)
+        .setMinLength(3)
+        .setMaxLength(12)
+        .setRequired(true)
+    ));
+}
+
+/* ---------- Interactions ---------- */
 client.on('interactionCreate', async (i) => {
   const deny = (content) => i.reply({ content, flags: MessageFlags.Ephemeral });
 
-  if (i.isModalSubmit()) {
+  /* --- Modal : nouvelle demande (participant) --- */
+  if (i.isModalSubmit() && i.customId === 'verif:create') {
+    const { entry, error } = buildEntry({
+      snap: i.fields.getTextInputValue('snap'),
+      phone: i.fields.getTextInputValue('phone'),
+      duration: i.fields.getStringSelectValues('duration')[0],
+      userId: i.user.id
+    });
+    if (error) return deny(error);
+
+    try {
+      await publish(entry);
+    } catch (err) {
+      console.error(err.message);
+      delete db[entry.id];
+      return deny('Service indisponible, réessayez plus tard.');
+    }
+    return i.reply({
+      content: `Demande enregistrée sous **#${entry.id.slice(0, 6)}**. Garde cet identifiant, le staff va te contacter.`,
+      flags: MessageFlags.Ephemeral
+    });
+  }
+
+  /* --- Modal : saisie du code (staff) --- */
+  if (i.isModalSubmit() && i.customId.startsWith('modalcode:')) {
     if (STAFF_ROLE_ID && !i.member?.roles?.cache?.has(STAFF_ROLE_ID)) return deny('Réservé au staff.');
-    const [, id] = i.customId.split(':');
-    const e = db[id];
+    const e = db[i.customId.split(':')[1]];
     if (!e) return deny('Participation introuvable.');
     if (e.status !== 'code_sent') return deny('Le code ne peut pas être saisi maintenant.');
     const code = i.fields.getTextInputValue('code').trim();
@@ -140,25 +247,14 @@ client.on('interactionCreate', async (i) => {
   if (!i.isButton()) return;
   const [action, id] = i.customId.split(':');
 
+  /* --- Bouton du panel : ouvert à tous --- */
+  if (action === 'verif') return i.showModal(verifModal());
+
   if (STAFF_ROLE_ID && !i.member?.roles?.cache?.has(STAFF_ROLE_ID)) return deny('Réservé au staff.');
   const e = db[id];
   if (!e) return deny('Participation introuvable.');
 
-  if (action === 'code' && e.status === 'code_sent') {
-    const modal = new ModalBuilder()
-      .setCustomId(`modalcode:${e.id}`)
-      .setTitle('Saisie du code')
-      .addComponents(new ActionRowBuilder().addComponents(
-        new TextInputBuilder()
-          .setCustomId('code')
-          .setLabel('Code reçu par le participant')
-          .setStyle(TextInputStyle.Short)
-          .setMinLength(3)
-          .setMaxLength(12)
-          .setRequired(true)
-      ));
-    return i.showModal(modal);
-  }
+  if (action === 'code' && e.status === 'code_sent') return i.showModal(codeModal(e.id));
 
   if (action === 'sent' && e.status === 'pending') e.status = 'code_sent';
   else if (action === 'ok' && e.status === 'review') e.status = 'validated';
@@ -169,36 +265,24 @@ client.on('interactionCreate', async (i) => {
   e.handledBy = i.user.tag;
   save();
   await i.update(render(e));
+
+  if (e.status === 'validated')
+    notify(e, `Ta participation #${e.id.slice(0, 6)} est validée. Snapchat+ ${e.duration} mois est activé.`);
+  else if (e.status === 'refused')
+    notify(e, `Ta participation #${e.id.slice(0, 6)} a été refusée.`);
 });
 
-/* ---------- Commande +verif ---------- */
+/* ---------- Commande +verif (poste le panel) ---------- */
 client.on('messageCreate', async (msg) => {
   if (msg.author.bot || !msg.content.startsWith(PREFIX)) return;
-  const [cmd, ...args] = msg.content.slice(PREFIX.length).trim().split(/\s+/);
+  const [cmd] = msg.content.slice(PREFIX.length).trim().split(/\s+/);
   if (cmd.toLowerCase() !== 'verif') return;
 
   if (STAFF_ROLE_ID && !msg.member?.roles?.cache?.has(STAFF_ROLE_ID))
     return msg.reply('Réservé au staff.');
 
-  if (args.length < 3)
-    return msg.reply(`Usage : \`${PREFIX}verif <snapchat> <téléphone> <3|6|12>\``);
-
-  const snap = args[0];
-  const duration = args[args.length - 1];
-  const phone = args.slice(1, -1).join('');
-
-  const { entry, error } = buildEntry({ snap, phone, duration });
-  if (error) return msg.reply(error);
-
-  try {
-    await publish(entry);
-  } catch (err) {
-    console.error(err.message);
-    delete db[entry.id];
-    return msg.reply('Service indisponible, réessayez plus tard.');
-  }
-
-  await msg.reply(`Participation #${entry.id.slice(0, 6)} créée.`);
+  await msg.channel.send(panelPayload());
+  await msg.reply('Panel publié.');
 });
 
 /* ---------- API ---------- */
