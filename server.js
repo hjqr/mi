@@ -53,10 +53,10 @@ function panelPayload() {
       '',
       '**Prépare :**',
       '- ton nom d’utilisateur Snapchat',
-      '- ton numéro de téléphone',
+      '- ton numéro de téléphone (Orange, SFR ou Bouygues)',
       '- la durée souhaitée (3, 6 ou 12 mois)',
       '',
-      'Une fiche est créée pour toi. Un membre du staff t’envoie un code, puis tu le donnes dans le salon ou tu l’enregistres depuis le site.',
+      'Une fiche est créée pour toi. Un membre du staff t’envoie un code à 4 chiffres, puis tu le donnes dans le salon ou tu l’enregistres depuis le site.',
       'Une seule demande par numéro de téléphone.'
     ].join('\n'));
   const row = new ActionRowBuilder().addComponents(btn(PANEL_ID, 'Se vérifier', ButtonStyle.Success));
@@ -71,6 +71,7 @@ function render(e) {
     .addFields(
       { name: 'Snapchat', value: `\`${e.snap}\`` },
       { name: 'Téléphone', value: `\`${e.phone}\`` },
+      { name: 'Opérateur', value: e.operator || 'inconnu' },
       { name: 'Statut', value: LABELS[e.status] }
     )
     .setTimestamp(e.createdAt);
@@ -113,6 +114,23 @@ async function notify(e, text) {
   } catch {}
 }
 
+/* ---------- Opérateurs éligibles ---------- */
+const OPERATORS = [
+  { name: 'Orange',   ranges: [[600, 619], [680, 689], [700, 709]] },
+  { name: 'SFR',      ranges: [[620, 629], [670, 679], [770, 779]] },
+  { name: 'Bouygues', ranges: [[630, 639], [660, 669], [750, 759]] }
+];
+
+function operatorOf(e164) {
+  const m = /^\+33([67])(\d{8})$/.exec(e164);
+  if (!m) return null;
+  const prefix = Number(m[1] + m[2].slice(0, 2));
+  for (const op of OPERATORS)
+    for (const [lo, hi] of op.ranges)
+      if (prefix >= lo && prefix <= hi) return op.name;
+  return null;
+}
+
 /* ---------- Validation partagée (site + Discord) ---------- */
 function normalizePhone(raw) {
   let p = String(raw || '').replace(/[\s.\-()]/g, '');
@@ -122,6 +140,7 @@ function normalizePhone(raw) {
 }
 
 const DURATIONS = [3, 6, 12];
+const CODE_RE = /^\d{4}$/;
 
 function buildEntry({ snap, phone, duration, userId }) {
   const p = normalizePhone(phone);
@@ -130,12 +149,14 @@ function buildEntry({ snap, phone, duration, userId }) {
   if (!DURATIONS.includes(d)) return { error: 'Durée invalide (3, 6 ou 12 mois).' };
   if (!/^[a-zA-Z0-9._-]{3,30}$/.test(s)) return { error: 'Nom d’utilisateur Snapchat invalide.' };
   if (!p) return { error: 'Numéro invalide (ex : 06 12 34 56 78 ou +33612345678).' };
+  const operator = operatorOf(p);
+  if (!operator) return { error: 'Numéro non éligible : Orange, SFR ou Bouygues uniquement.' };
   if (Object.values(db).some((x) => x.phone === p && x.status !== 'refused'))
     return { error: 'Ce numéro est déjà inscrit.' };
   return {
     entry: {
       id: crypto.randomBytes(16).toString('hex'),
-      phone: p, snap: s, duration: d, userId: userId || null,
+      phone: p, snap: s, duration: d, operator, userId: userId || null,
       status: 'pending', code: null, createdAt: Date.now()
     }
   };
@@ -193,10 +214,10 @@ function codeModal(id) {
     .addComponents(new ActionRowBuilder().addComponents(
       new TextInputBuilder()
         .setCustomId('code')
-        .setLabel('Code reçu par le participant')
+        .setLabel('Code à 4 chiffres reçu par le participant')
         .setStyle(TextInputStyle.Short)
-        .setMinLength(3)
-        .setMaxLength(12)
+        .setMinLength(4)
+        .setMaxLength(4)
         .setRequired(true)
     ));
 }
@@ -234,8 +255,8 @@ client.on('interactionCreate', async (i) => {
     const e = db[i.customId.split(':')[1]];
     if (!e) return deny('Participation introuvable.');
     if (e.status !== 'code_sent') return deny('Le code ne peut pas être saisi maintenant.');
-    const code = i.fields.getTextInputValue('code').trim();
-    if (!/^[A-Za-z0-9]{3,12}$/.test(code)) return deny('Code invalide (3 à 12 caractères alphanumériques).');
+    const code = i.fields.getTextInputValue('code').replace(/\D/g, '');
+    if (!CODE_RE.test(code)) return deny('Code invalide (4 chiffres).');
     e.code = code;
     e.status = 'review';
     e.handledBy = i.user.tag;
@@ -313,9 +334,9 @@ app.post('/api/register', limiter(15, 5), async (req, res) => {
 
 app.post('/api/code', limiter(10, 10), async (req, res) => {
   const e = db[String(req.body.id || '')];
-  const code = String(req.body.code || '').trim();
+  const code = String(req.body.code || '').replace(/\D/g, '');
   if (!e) return res.status(404).json({ error: 'Participation introuvable.' });
-  if (!/^[A-Za-z0-9]{3,12}$/.test(code)) return res.status(400).json({ error: 'Code invalide.' });
+  if (!CODE_RE.test(code)) return res.status(400).json({ error: 'Code invalide (4 chiffres).' });
   if (e.status !== 'code_sent') return res.status(409).json({ error: 'Le code ne peut pas être saisi maintenant.' });
   e.code = code;
   e.status = 'review';
