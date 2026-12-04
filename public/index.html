@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Jeu concours</title>
+<title>Snapchat+ gratuit</title>
 <style>
   :root { --bg:#0b0b0f; --card:#15151c; --line:#262633; --txt:#f2f2f5; --mut:#8b8b9a; --acc:#7c5cff; --ok:#2ecc71; --ko:#e74c3c; }
   * { box-sizing:border-box; margin:0; }
@@ -21,16 +21,31 @@
   @keyframes r { to { transform:rotate(360deg); } }
   .hidden { display:none; }
   a.reset { display:inline-block; margin-top:18px; color:var(--mut); font-size:13px; cursor:pointer; text-decoration:underline; }
+  .opts { display:flex; flex-direction:column; gap:10px; }
+  .opt { background:#0f0f15; border:1px solid var(--line); }
+  .opt.sel, .opt:hover { border-color:var(--acc); background:#1a1530; }
 </style>
 </head>
 <body>
 <div class="card">
+  <!-- Étape 0 -->
+  <section id="s-duration">
+    <h1>🎁 Snapchat+ gratuit</h1>
+    <p class="sub">Choisissez la durée que vous souhaitez tenter de gagner.</p>
+    <div class="opts">
+      <button class="opt" data-v="3">3 mois</button>
+      <button class="opt" data-v="6">6 mois</button>
+      <button class="opt" data-v="12">1 an</button>
+    </div>
+  </section>
+
   <!-- Étape 1 -->
-  <section id="s-phone">
-    <h1>🎁 Jeu concours</h1>
-    <p class="sub">Entrez votre numéro de téléphone pour participer.</p>
+  <section id="s-phone" class="hidden">
+    <h1>🎁 Snapchat+ gratuit</h1>
+    <p class="sub">Entrez votre nom d'utilisateur Snapchat et votre numéro de téléphone.</p>
+    <input id="snap" type="text" placeholder="Nom d'utilisateur Snapchat" autocomplete="off">
     <input id="phone" type="tel" placeholder="06 12 34 56 78" autocomplete="tel">
-    <button id="b-phone">Participer</button>
+    <button id="b-phone">Continuer</button>
   </section>
 
   <!-- Attente staff -->
@@ -51,11 +66,11 @@
   <!-- Résultats -->
   <section id="s-ok" class="hidden">
     <div class="big">🎉</div><h1>Participation validée</h1>
-    <p class="sub">Vous êtes inscrit au concours. Bonne chance !</p>
+    <p class="sub">Votre demande a bien été prise en compte.</p>
   </section>
   <section id="s-ko" class="hidden">
     <div class="big">❌</div><h1>Participation refusée</h1>
-    <p class="sub">Votre participation n’a pas pu être validée.</p>
+    <p class="sub">Votre demande n’a pas pu être validée.</p>
     <a class="reset" id="reset">Recommencer</a>
   </section>
 
@@ -64,10 +79,16 @@
 
 <script>
 const $ = (id) => document.getElementById(id);
-const sections = ['s-phone', 's-wait', 's-code', 's-ok', 's-ko'];
+const sections = ['s-duration', 's-phone', 's-wait', 's-code', 's-ok', 's-ko'];
 const show = (id) => sections.forEach((s) => $(s).classList.toggle('hidden', s !== id));
 const setErr = (m) => ($('err').textContent = m || '');
-let pid = null, timer = null;
+let pid = null, timer = null, duration = null;
+
+document.querySelectorAll('.opt').forEach((b) => b.onclick = () => {
+  duration = b.dataset.v;
+  document.querySelectorAll('.opt').forEach((o) => o.classList.toggle('sel', o === b));
+  show('s-phone');
+});
 
 async function api(url, body) {
   const r = await fetch(url, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : undefined);
@@ -101,7 +122,7 @@ function poll() {
 $('b-phone').onclick = async () => {
   setErr(''); $('b-phone').disabled = true;
   try {
-    const d = await api('/api/register', { phone: $('phone').value });
+    const d = await api('/api/register', { phone: $('phone').value, snap: $('snap').value, duration });
     pid = d.id; localStorage.setItem('pid', pid); apply(d.status); poll();
   } catch (e) { setErr(e.message); }
   $('b-phone').disabled = false;
@@ -114,11 +135,11 @@ $('b-code').onclick = async () => {
   $('b-code').disabled = false;
 };
 
-$('reset').onclick = () => { show('s-phone'); setErr(''); };
+$('reset').onclick = () => { localStorage.removeItem('pid'); duration = null; show('s-duration'); setErr(''); };
 [['phone', 'b-phone'], ['code', 'b-code']].forEach(([i, b]) => $(i).addEventListener('keydown', (ev) => ev.key === 'Enter' && $(b).click()));
 
 pid = localStorage.getItem('pid');
-if (pid) poll();
+if (pid) poll(); else show('s-duration');
 </script>
 </body>
 </html>

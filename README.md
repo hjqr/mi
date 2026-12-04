@@ -1,7 +1,8 @@
-# Jeu concours — validation manuelle par le staff (Discord)
+# Snapchat+ gratuit — validation manuelle par le staff (Discord)
 
 ## Flux
-1. Le participant saisit son numéro → message dans le salon staff avec boutons.
+0. Choix de la durée (3/6/12 mois).
+1. Le participant saisit son nom d'utilisateur Snapchat et son numéro → message dans le salon staff avec boutons.
 2. Staff envoie le code au numéro, puis clique **📨 Code envoyé** → le site affiche le champ code.
 3. Le participant saisit le code → le message passe en "à vérifier".
 4. Staff clique **✅ Valider**, **🔁 Mauvais code** (le participant peut ressaisir) ou **Refuser**.

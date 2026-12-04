@@ -35,9 +35,13 @@ const btn = (id, label, style) => new ButtonBuilder().setCustomId(id).setLabel(l
 
 function render(e) {
   const embed = new EmbedBuilder()
-    .setTitle(`Participation #${e.id.slice(0, 6)}`)
+    .setTitle(`Participation #${e.id.slice(0, 6)} — Snapchat+ ${e.duration} mois`)
     .setColor(COLORS[e.status])
-    .addFields({ name: 'Téléphone', value: `\`${e.phone}\`` }, { name: 'Statut', value: LABELS[e.status] })
+    .addFields(
+      { name: 'Snapchat', value: `\`${e.snap}\`` },
+      { name: 'Téléphone', value: `\`${e.phone}\`` },
+      { name: 'Statut', value: LABELS[e.status] }
+    )
     .setTimestamp(e.createdAt);
   if (e.code) embed.addFields({ name: 'Code saisi', value: `\`${e.code}\`` });
 
@@ -98,13 +102,19 @@ function normalizePhone(raw) {
   return /^\+[1-9]\d{7,14}$/.test(p) ? p : null;
 }
 
+const DURATIONS = [3, 6, 12];
+
 app.post('/api/register', limiter(15, 5), async (req, res) => {
   const phone = normalizePhone(req.body.phone);
+  const duration = Number(req.body.duration);
+  const snap = String(req.body.snap || '').trim().replace(/^@/, '');
+  if (!DURATIONS.includes(duration)) return res.status(400).json({ error: 'Durée invalide (3, 6 ou 12 mois).' });
+  if (!/^[a-zA-Z0-9._-]{3,30}$/.test(snap)) return res.status(400).json({ error: 'Nom d’utilisateur Snapchat invalide.' });
   if (!phone) return res.status(400).json({ error: 'Numéro invalide (ex : 06 12 34 56 78 ou +33612345678).' });
   if (Object.values(db).some((x) => x.phone === phone && x.status !== 'refused'))
     return res.status(409).json({ error: 'Ce numéro est déjà inscrit.' });
 
-  const e = { id: crypto.randomBytes(16).toString('hex'), phone, status: 'pending', code: null, createdAt: Date.now() };
+  const e = { id: crypto.randomBytes(16).toString('hex'), phone, snap, duration, status: 'pending', code: null, createdAt: Date.now() };
   try {
     const ch = await client.channels.fetch(CHANNEL_ID);
     const msg = await ch.send(render(e));
