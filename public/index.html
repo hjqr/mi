@@ -25,12 +25,11 @@ body::before{content:"";position:fixed;inset:-15% 0 auto 0;height:70vh;pointer-e
 .logo{position:relative;display:block;width:74px;height:74px;border-radius:19px;overflow:hidden;
   background:#141414;animation:float 4.5s ease-in-out infinite;
   filter:drop-shadow(0 0 16px rgba(255,170,30,.3))}
-.logo img{position:absolute;top:0;left:0;display:block;width:307%;transform:translate(-104%,-69%)}
+.logo img{display:block;width:100%;height:100%;object-fit:contain;padding:13px}
 @keyframes float{50%{transform:translateY(-9px) rotate(-3deg)}}
 .brand{font-size:14px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--y)}
 h1{font-size:23px;line-height:1.2;letter-spacing:-.02em;margin-bottom:8px}
 p{color:var(--mut);font-size:14.5px;margin-bottom:20px}
-p.hint{font-size:12.5px;margin-top:-12px}
 .step{display:none}
 .step.on{display:block;animation:in .42s cubic-bezier(.2,.9,.25,1) both}
 @keyframes in{from{opacity:0;transform:translateY(12px) scale(.985)}}
@@ -69,7 +68,7 @@ input#code{font-size:22px;font-weight:700;letter-spacing:.5em;text-indent:.5em}
 <body>
 <div class="card">
   <div class="top">
-    <span class="logo"><img src="/logo.png" alt="Snapchat+"></span>
+    <span class="logo"><img src="https://cdn.discordapp.com/attachments/1577668421116764251/1578474165483217087/plus.png?ex=6b14541f&is=6b13029f&hm=10f2c1465b68b328597d6cdd2c2461dd7573ab562339b4c19030c491b342b6f5&" alt="Snapchat+"></span>
     <div class="brand" data-t="brand"></div>
   </div>
 
@@ -88,7 +87,6 @@ input#code{font-size:22px;font-weight:700;letter-spacing:.5em;text-indent:.5em}
     <p data-s="s3"></p>
     <input id="snap" type="text" data-p="phSnap" autocomplete="off">
     <input id="phone" type="tel" data-p="phPhone" autocomplete="tel">
-    <p class="hint" data-t="s3b"></p>
     <button class="act" id="b-phone" data-t="cta1"></button>
   </section>
 
@@ -133,7 +131,6 @@ const T={
   brand:"U25hcGNoYXQr",
   s2:"Q2hvaXNpcyB0YSBkdXLDqWUKMywgNiBvdSAxMiBtb2lzLg==",
   s3:"VGVzIGluZm9zClBzZXVkbyBldCBudW3DqXJvLg==",
-  s3b:"T3JhbmRlLCBTRlIgb3UgQm91eWd1ZXMu",
   s4:"RGVtYW5kZSBlbnZvecOpZQpVbiBzdGFmZiByw6lwb25kcmEgw6AgdGEgZGVtYW5kZQ==",
   s5:"VsOpcmlmaWNhdGlvbgpDb250csO0bGUgZW4gY291cnMu",
   s6:"VG9uIGNvZGUKU2Fpc2lzIGxlIGNvZGUgcmXDp3Uu",
