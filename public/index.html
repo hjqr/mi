@@ -148,15 +148,13 @@ form{ text-align:left; }
 <main class="card">
 
   <span class="logo-wrap">
-    <img src="https://i.ibb.co/7x6nXFTt/logo-ghost-outline.png"
-         alt="Logo Snapchat +" width="76" height="76"
-         referrerpolicy="no-referrer" decoding="async"
-         onerror="this.hidden=true;document.getElementById('logo-fb').hidden=false;">
-    <svg id="logo-fb" viewBox="0 0 64 64" role="img" aria-label="Logo Snapchat +" hidden>
+    <svg id="logo-fb" viewBox="0 0 64 64" role="img" aria-label="Logo Snapchat +">
       <path d="M32 12c-7.2 0-12.4 5.3-12.4 12.2v6.3c0 1-.6 2-1.6 2.4l-3 1.3c-.9.4-.9 1.7 0 2.1l3.5 1.5c.8.4 1.3 1.3 1.1 2.2-.7 3.2-2.7 5.9-5.4 7.5-.8.5-.6 1.8.3 2 2.7.7 5.6.8 8.2.3.6-.1 1.2.2 1.5.8.9 2.1 2.7 3.7 7.8 3.7s6.9-1.6 7.8-3.7c.3-.6.9-.9 1.5-.8 2.6.5 5.5.4 8.2-.3.9-.2 1.1-1.5.3-2-2.7-1.6-4.7-4.3-5.4-7.5-.2-.9.3-1.8 1.1-2.2l3.5-1.5c.9-.4.9-1.7 0-2.1l-3-1.3c-1-.4-1.6-1.4-1.6-2.4v-6.3C44.4 17.3 39.2 12 32 12z" fill="#fffc00"/>
       <ellipse cx="27.2" cy="28.5" rx="2.3" ry="3" fill="#0b0b0c"/>
       <ellipse cx="36.8" cy="28.5" rx="2.3" ry="3" fill="#0b0b0c"/>
     </svg>
+    <img id="logo-img" alt="Logo Snapchat +" width="76" height="76"
+         referrerpolicy="no-referrer" decoding="async" hidden>
   </span>
 
   <p class="brand">Snapchat +</p>
@@ -298,6 +296,31 @@ form{ text-align:left; }
   const snapEl = $("snap"), phoneEl = $("phone");
   const submitBtn = $("submit"), codeBtn = $("code-submit");
   const DOT = { 1: 0, 2: 1, code: 2 };
+
+  /* ---------- Logo : sources en cascade ---------- */
+  const logoImg = $("logo-img"), logoFb = $("logo-fb");
+  const LOGO_SOURCES = [
+    "logo.png",
+    "https://i.ibb.co/7x6nXFTt/logo-ghost-outline.png"
+  ];
+  let logoTry = 0;
+
+  function tryLogo() {
+    if (logoTry >= LOGO_SOURCES.length) return;
+    logoImg.src = LOGO_SOURCES[logoTry++];
+  }
+
+  logoImg.addEventListener("load", () => {
+    if (!logoImg.naturalWidth) return;
+    logoImg.hidden = false;
+    logoFb.hidden = true;
+  });
+
+  logoImg.addEventListener("error", () => {
+    logoImg.hidden = true;
+    logoFb.hidden = false;
+    tryLogo();
+  });
 
   /* ---------- Réseau ---------- */
   async function api(path, { method = "GET", body } = {}) {
@@ -759,6 +782,7 @@ form{ text-align:left; }
 
   /* ---------- Reprise au chargement ---------- */
   (async () => {
+    tryLogo();
     buildOtp();
     const saved = storedSession();
     if (!saved) return;
