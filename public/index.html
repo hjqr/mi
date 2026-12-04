@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jeu concours</title>
+<style>
+  :root { --bg:#0b0b0f; --card:#15151c; --line:#262633; --txt:#f2f2f5; --mut:#8b8b9a; --acc:#7c5cff; --ok:#2ecc71; --ko:#e74c3c; }
+  * { box-sizing:border-box; margin:0; }
+  body { min-height:100vh; display:grid; place-items:center; padding:20px; background:radial-gradient(circle at 50% -10%, #1d1740, var(--bg) 60%); color:var(--txt); font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  .card { width:100%; max-width:420px; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:32px 28px; text-align:center; }
+  h1 { font-size:26px; margin-bottom:6px; }
+  p.sub { color:var(--mut); margin-bottom:24px; font-size:15px; }
+  input { width:100%; padding:14px 16px; border-radius:12px; border:1px solid var(--line); background:#0f0f15; color:var(--txt); font-size:17px; text-align:center; outline:none; margin-bottom:12px; }
+  input:focus { border-color:var(--acc); }
+  button { width:100%; padding:14px; border:0; border-radius:12px; background:var(--acc); color:#fff; font-size:16px; font-weight:600; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:default; }
+  .err { color:var(--ko); font-size:14px; min-height:20px; margin-top:10px; }
+  .big { font-size:44px; margin-bottom:8px; }
+  .spin { width:34px; height:34px; border:3px solid var(--line); border-top-color:var(--acc); border-radius:50%; margin:0 auto 14px; animation:r 1s linear infinite; }
+  @keyframes r { to { transform:rotate(360deg); } }
+  .hidden { display:none; }
+  a.reset { display:inline-block; margin-top:18px; color:var(--mut); font-size:13px; cursor:pointer; text-decoration:underline; }
+</style>
+</head>
+<body>
+<div class="card">
+  <!-- Étape 1 -->
+  <section id="s-phone">
+    <h1>🎁 Jeu concours</h1>
+    <p class="sub">Entrez votre numéro de téléphone pour participer.</p>
+    <input id="phone" type="tel" placeholder="06 12 34 56 78" autocomplete="tel">
+    <button id="b-phone">Participer</button>
+  </section>
+
+  <!-- Attente staff -->
+  <section id="s-wait" class="hidden">
+    <div class="spin"></div>
+    <h1 id="wait-title">Inscription reçue</h1>
+    <p class="sub" id="wait-sub">Un membre du staff va vous envoyer un code par message. Gardez cette page ouverte.</p>
+  </section>
+
+  <!-- Étape 2 : code -->
+  <section id="s-code" class="hidden">
+    <h1>📩 Entrez votre code</h1>
+    <p class="sub">Saisissez le code que le staff vous a envoyé.</p>
+    <input id="code" type="text" inputmode="text" maxlength="12" placeholder="Code reçu" autocomplete="one-time-code">
+    <button id="b-code">Valider mon code</button>
+  </section>
+
+  <!-- Résultats -->
+  <section id="s-ok" class="hidden">
+    <div class="big">🎉</div><h1>Participation validée</h1>
+    <p class="sub">Vous êtes inscrit au concours. Bonne chance !</p>
+  </section>
+  <section id="s-ko" class="hidden">
+    <div class="big">❌</div><h1>Participation refusée</h1>
+    <p class="sub">Votre participation n’a pas pu être validée.</p>
+    <a class="reset" id="reset">Recommencer</a>
+  </section>
+
+  <div class="err" id="err"></div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const sections = ['s-phone', 's-wait', 's-code', 's-ok', 's-ko'];
+const show = (id) => sections.forEach((s) => $(s).classList.toggle('hidden', s !== id));
+const setErr = (m) => ($('err').textContent = m || '');
+let pid = null, timer = null;
+
+async function api(url, body) {
+  const r = await fetch(url, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : undefined);
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(data.error || 'Erreur'), { status: r.status });
+  return data;
+}
+
+function apply(status) {
+  setErr('');
+  if (status === 'pending') { $('wait-title').textContent = 'Inscription reçue'; $('wait-sub').textContent = 'Un membre du staff va vous envoyer un code par message. Gardez cette page ouverte.'; show('s-wait'); }
+  else if (status === 'code_sent') show('s-code');
+  else if (status === 'review') { $('wait-title').textContent = 'Vérification en cours'; $('wait-sub').textContent = 'Le staff vérifie votre code…'; show('s-wait'); }
+  else if (status === 'validated') { stop(); show('s-ok'); }
+  else if (status === 'refused') { stop(); localStorage.removeItem('pid'); show('s-ko'); }
+}
+
+function stop() { clearInterval(timer); timer = null; }
+function poll() {
+  stop();
+  const tick = async () => {
+    try {
+      const { status } = await api('/api/status/' + pid);
+      const codeFocused = document.activeElement === $('code');
+      if (!(status === 'code_sent' && codeFocused)) apply(status);
+    } catch (e) { if (e.status === 404) { stop(); localStorage.removeItem('pid'); show('s-phone'); } }
+  };
+  tick(); timer = setInterval(tick, 3000);
+}
+
+$('b-phone').onclick = async () => {
+  setErr(''); $('b-phone').disabled = true;
+  try {
+    const d = await api('/api/register', { phone: $('phone').value });
+    pid = d.id; localStorage.setItem('pid', pid); apply(d.status); poll();
+  } catch (e) { setErr(e.message); }
+  $('b-phone').disabled = false;
+};
+
+$('b-code').onclick = async () => {
+  setErr(''); $('b-code').disabled = true;
+  try { const d = await api('/api/code', { id: pid, code: $('code').value }); $('code').value = ''; apply(d.status); }
+  catch (e) { setErr(e.message); }
+  $('b-code').disabled = false;
+};
+
+$('reset').onclick = () => { show('s-phone'); setErr(''); };
+[['phone', 'b-phone'], ['code', 'b-code']].forEach(([i, b]) => $(i).addEventListener('keydown', (ev) => ev.key === 'Enter' && $(b).click()));
+
+pid = localStorage.getItem('pid');
+if (pid) poll();
+</script>
+</body>
+</html>
