@@ -1,0 +1,197 @@
+openapi: 3.1.0
+info:
+  title: API Vérification Snapchat+
+  version: 1.0.0
+servers:
+  - url: https://exemple.fr/api
+security: []
+components:
+  securitySchemes:
+    ApiKey:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+  schemas:
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+        code: { type: string }
+    Session:
+      type: object
+      properties:
+        id: { type: string }
+        token: { type: string }
+        status: { $ref: '#/components/schemas/Status' }
+        snap: { type: string }
+        duration: { type: integer, enum: [3, 6, 12] }
+        phone: { type: string, example: '+33612345678' }
+    Status:
+      type: string
+      enum: [pending, code_sent, review, validated, refused, cancelled]
+paths:
+  /health:
+    get:
+      summary: État du service
+      responses:
+        '200': { description: OK }
+  /register:
+    post:
+      summary: Créer une demande
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [snap, phone, duration]
+              properties:
+                snap: { type: string, minLength: 3, maxLength: 30 }
+                phone: { type: string }
+                duration: { type: integer, enum: [3, 6, 12] }
+      responses:
+        '201':
+          description: Créée
+          content: { application/json: { schema: { $ref: '#/components/schemas/Session' } } }
+        '200':
+          description: Rejeu idempotent
+        '400': { description: Validation, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '409':
+          description: Numéro déjà inscrit — renvoie la session à reprendre
+          content: { application/json: { schema: { $ref: '#/components/schemas/Session' } } }
+        '429': { description: Limite atteinte }
+        '502': { description: Discord indisponible }
+  /session/{id}:
+    get:
+      summary: Détails d'une session
+      parameters: [{ in: path, name: id, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: OK }
+        '404': { description: Introuvable }
+  /status/{id}:
+    get:
+      summary: Statut seul (sondage)
+      parameters: [{ in: path, name: id, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: OK }
+  /code:
+    post:
+      summary: Soumettre le code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, token, code]
+              properties:
+                id: { type: string }
+                token: { type: string }
+                code: { type: string, pattern: '^\d{4}$' }
+      responses:
+        '200': { description: Accepté }
+        '403': { description: Token invalide }
+        '409': { description: Mauvais état }
+        '429': { description: Trop de tentatives }
+  /nudge:
+    post:
+      summary: Relancer le staff (2 min de cooldown)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, token]
+              properties:
+                id: { type: string }
+                token: { type: string }
+      responses:
+        '200': { description: Envoyé }
+        '429': { description: Cooldown }
+  /cancel:
+    post:
+      summary: Annuler sa demande
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, token]
+              properties:
+                id: { type: string }
+                token: { type: string }
+      responses:
+        '200': { description: Annulée }
+        '409': { description: Déjà clôturée }
+  /staff/entries:
+    get:
+      summary: Lister les participations
+      security: [{ ApiKey: [] }]
+      parameters:
+        - { in: query, name: status, schema: { $ref: '#/components/schemas/Status' } }
+        - { in: query, name: q, schema: { type: string } }
+        - { in: query, name: limit, schema: { type: integer, maximum: 200, default: 50 } }
+        - { in: query, name: before, schema: { type: integer } }
+      responses:
+        '200': { description: OK }
+        '401': { description: Clé invalide }
+  /staff/entries/{id}:
+    get:
+      summary: Détail
+      security: [{ ApiKey: [] }]
+      parameters: [{ in: path, name: id, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: OK }
+    delete:
+      summary: Supprimer
+      security: [{ ApiKey: [] }]
+      parameters: [{ in: path, name: id, required: true, schema: { type: string } }]
+      responses:
+        '204': { description: Supprimé }
+  /staff/entries/{id}/send-code:
+    post:
+      summary: Marquer « code envoyé »
+      security: [{ ApiKey: [] }]
+      parameters: [{ in: path, name: id, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: OK }
+        '409': { description: Mauvais état }
+  /staff/entries/{id}/validate:
+    post:
+      summary: Valider
+      security: [{ ApiKey: [] }]
+      parameters: [{ in: path, name: id, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: OK }
+  /staff/entries/{id}/retry:
+    post:
+      summary: Mauvais code
+      security: [{ ApiKey: [] }]
+      parameters: [{ in: path, name: id, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: OK }
+  /staff/entries/{id}/refuse:
+    post:
+      summary: Refuser
+      security: [{ ApiKey: [] }]
+      parameters: [{ in: path, name: id, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: OK }
+  /staff/stats:
+    get:
+      summary: Compteurs
+      security: [{ ApiKey: [] }]
+      responses:
+        '200': { description: OK }
+  /staff/export.csv:
+    get:
+      summary: Export CSV
+      security: [{ ApiKey: [] }]
+      responses:
+        '200': { description: CSV }
